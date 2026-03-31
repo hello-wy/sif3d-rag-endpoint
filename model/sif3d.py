@@ -71,13 +71,16 @@ class SIF3D(nn.Module):
 
         self.joints_fc = nn.Linear(config.motion_latent_dim * 2, 69)
         self.motion_decoder = GCN(config, node_n=69)
+        
+        from .partial_scene import HumanGazeSceneUpSample
+        self.human_scene_up_sample = HumanGazeSceneUpSample(config)
 
     def forward(self, motions, joints, scene_xyz, gazes):
         """
-        :param motions: (bs, seq_len, motion_dim)       [ori, trans, latent]
-        :param scene_xyz: (bs, n, 3)
-        :param gazes: (bs, seq_len, 1, 3)
-        :return:
+            :param motions: (bs, seq_len, motion_dim)       [ori, trans, latent]
+            :param scene_xyz: (bs, n, 3)
+            :param gazes: (bs, seq_len, 1, 3)
+            :return:
         """
         bs, seq_len, gaze_n, _ = gazes.shape
         assert gaze_n == 1
@@ -85,19 +88,19 @@ class SIF3D(nn.Module):
 
         scene_feats, scene_global_feats = self.pointnet(scene_xyz.repeat(1, 1, 2))      # B x 256 x 30w, B x 256
         scene_feats = scene_feats.transpose(1, 2)
-
+        
         motions = torch.cat([motions, joints.view(bs, seq_len, -1)], dim=-1)
         motions = self.motion_emb(motions)
         motions = self.motion_encoder(motions)
         gaze_embedding = self.gaze_fp_layer(gazes, scene_xyz, scene_feats.transpose(1, 2).contiguous()).transpose(1, 2)
         gaze_embedding = self.gaze_encoder(gaze_embedding)          # bs * len * c
-
+        
         out = motions.clone()
         for blk in self.tia_blocks:
             out = blk(out, scene_xyz, scene_feats, gaze_embedding)
         out_tia = out.clone()
-        ori, trans = torch.split(self.trajectory_fc(out_tia), [3, 3], dim=-1)
-
+        ori, trans = torch.split(self.trajectory_fc(out_tia), [3, 3], dim=-1)   # 16,16,3   16,16,3
+        
         scene_xyz_normalized = human_centered_scene(scene_xyz, ori, trans)          # bs * len * N * 3
         dist_from_human = torch.norm(scene_xyz_normalized, dim=-1)
         dist_salience = -((dist_from_human * 1.5) ** 3)
@@ -196,7 +199,7 @@ class SemanticAwareAttention(nn.Module):
         q, k, v = q.view(bs, self.num_head, len, -1), k.view(bs, N, self.num_head, -1).transpose(1, 2), v.view(bs, N, self.num_head, -1).transpose(1, 2)
 
         att = torch.matmul(q, k.transpose(2, 3))       # bs * head * len * N
-        att = att + spatial_prior[:, None, :, :]
+        att = att + spatial_prior[:, None, None, :]
         att = F.softmax(att, dim=-1)                         # bs * head * len * N
         out = torch.matmul(att, v).transpose(1, 2).contiguous().view(bs, len, -1)           # bs, len, c
         out = self.out_emb(out)

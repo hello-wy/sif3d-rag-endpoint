@@ -11,7 +11,7 @@ from torch.optim.lr_scheduler import ExponentialLR
 from dataset import gimo_dataset
 from human_body_prior.tools.model_loader import load_vposer
 from config.config import MotionFromGazeConfig
-from model.sif3d import SIF3D
+from model.sif3d_mod import SIF3D
 from utils.logger import create_logger, MetricTracker
 
 
@@ -27,9 +27,9 @@ class SMPLX_evalutor():
                                        create_betas=True, create_left_hand_pose=True, create_right_hand_pose=True,
                                        create_expression=True, create_jaw_pose=True, create_leye_pose=True,
                                        create_reye_pose=True, create_transl=True, num_betas=10, num_expression_coeffs=10,
-                                       batch_size=config.batch_size * (config.output_seq_len + config.input_seq_len),
+                                       batch_size=config.batch_size * 16,
                                        ).to(self.device)
-
+        
         self.model = SIF3D(config, self.vposer, self.body_model).to(self.device)
 
         if self.config.load_model_dir is not None:
@@ -43,8 +43,13 @@ class SMPLX_evalutor():
 
         self.train_dataset = gimo_dataset.EgoEvalDataset(config, train=True)
         self.test_dataset = gimo_dataset.EgoEvalDataset(config, train=False)
-        exit(0)
-
+        # exit(0)
+        self.best_results = {
+            "loss_trans": float("inf"),
+            "loss_des_trans": float("inf"),
+            "mpjpe": float("inf"),
+            "des_mpjpe": float("inf")
+        }
         self.train_loader = DataLoader(
             self.train_dataset,
             batch_size=config.batch_size,
@@ -71,8 +76,8 @@ class SMPLX_evalutor():
         train_metrics = MetricTracker('loss_trans', 'loss_des_trans', 'mpjpe', 'des_mpjpe')
 
         for epoch in range(config.epoch):
-            for data in tqdm(self.train_loader):
-                gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene = data
+            for data in tqdm(self.train_loader, dynamic_ncols=True):
+                gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene,occ = data
 
                 gazes = gazes.to(self.device)
                 poses_input = poses_input.to(self.device)
@@ -80,8 +85,9 @@ class SMPLX_evalutor():
                 scene_points = scene_points.to(self.device).contiguous()
                 joints_input = joints_input.to(self.device)
                 joints_label = joints_label.to(self.device)
+                occ = occ.to(self.device)
 
-                poses_predict, joints_predict = self.model(poses_input, joints_input[:, :, :23], scene_points, gazes)
+                poses_predict, joints_predict = self.model(poses_input, joints_input[:, :, :23], scene_points, gazes, occ)
 
                 loss_ori, loss_trans, loss_latent, loss_des_ori, loss_des_trans, loss_des_latent, mpjpe, des_mpjpe = \
                     self.calculate_loss(poses_predict, poses_label, poses_input, joints_input[:, :, :23], joints_label[:, :, :23])
@@ -91,7 +97,8 @@ class SMPLX_evalutor():
                 loss = loss_ori.mean() + loss_trans.mean() + loss_latent.mean() + \
                        loss_des_ori + loss_des_trans + loss_des_latent + mpjpe.mean() + des_mpjpe + \
                        loss_trans_gcn.mean() + loss_des_trans_gcn + mpjpe_gcn.mean() + des_mpjpe_gcn
-
+                loss = loss + mpjpe_gcn[:, 6:10].mean() + loss_trans_gcn[:, 6:10].mean()
+                # loss = loss_trans_gcn.mean() + loss_des_trans_gcn + mpjpe_gcn.mean() + des_mpjpe_gcn
                 self.optim.zero_grad()
                 loss.backward()
                 self.optim.step()
@@ -117,7 +124,7 @@ class SMPLX_evalutor():
         test_metrics = MetricTracker('loss_trans', 'loss_des_trans', 'mpjpe', 'des_mpjpe')
 
         for i, data in enumerate(self.test_loader):
-            gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene = data
+            gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene, occ = data
 
             gazes = gazes.to(self.device)
             poses_input = poses_input.to(self.device)
@@ -125,8 +132,9 @@ class SMPLX_evalutor():
             scene_points = scene_points.to(self.device).contiguous()
             joints_input = joints_input.to(self.device)
             joints_label = joints_label.to(self.device)
+            occ = occ.to(self.device)
 
-            poses_predict, joints_predict = self.model(poses_input, joints_input[:, :, :23], scene_points, gazes)
+            poses_predict, joints_predict = self.model(poses_input, joints_input[:, :, :23], scene_points, gazes, occ)
 
             loss_trans_gcn, loss_des_trans_gcn, mpjpe_gcn, des_mpjpe_gcn = \
                 self.calc_loss_gcn(joints_predict, joints_label[:, :, :23], joints_input[:, :, :23])
@@ -137,7 +145,18 @@ class SMPLX_evalutor():
             test_metrics.update("des_mpjpe", des_mpjpe_gcn, gazes.shape[0])
 
         test_metrics.log(self.logger, epoch)
+        current_results = {
+            "loss_trans": test_metrics['loss_trans'],
+            "loss_des_trans": test_metrics['loss_des_trans'],
+            "mpjpe":test_metrics['mpjpe'],
+            "des_mpjpe": test_metrics['des_mpjpe']
+        }
         test_metrics.reset()
+        if all(current_results[key] < self.best_results[key] for key in current_results):
+            self.best_results = current_results  # 更新最优值
+            self.best_epoch = epoch
+            print(f"New best results at epoch {epoch}: {self.best_results}")
+
 
     def calculate_loss(self, poses_predict, poses_label, poses_input, joints_input, joints_label):
         poses_label = torch.cat([poses_input, poses_label], dim=1)
@@ -182,6 +201,6 @@ class SMPLX_evalutor():
 if __name__ == '__main__':
     config = MotionFromGazeConfig().parse_args()
     start = time.time()
-
+    print("ckpts save path:"+ config.save_path)
     evaluator = SMPLX_evalutor(config)
     evaluator.train()

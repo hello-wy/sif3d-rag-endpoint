@@ -8,14 +8,18 @@ import torch
 import torch.utils.data as data
 import pandas as pd
 from human_body_prior.tools.model_loader import load_vposer
-from utils.vis_utils import latent_to_joints
-from pointnet2_ops import pointnet2_utils
+# from pointnet2_ops import pointnet2_utils
 from scipy.spatial.transform import Rotation
-
+from torchvision import transforms
+# from utils.vis_utils import visualize_Scene_wo_color
 
 class EgoEvalDataset(data.Dataset):
     def __init__(self, config, train=False):
-        folder = "SLICES_888s"
+        # folder = "SLICES_888s"
+        
+        folder = config.folder
+        config.sample_points = int(folder.split('_')[-1])
+        
         split = "train" if train else "test"
         self.config = config
         self.train = train
@@ -28,8 +32,9 @@ class EgoEvalDataset(data.Dataset):
         self.trans_path_list = []
         self.poses_path_list = []
         self.start_end_list = []
+        self.use_sdf = True
 
-        self.dataset_info = pd.read_csv(os.path.join(self.dataroot, 'dataset.csv'))
+        self.dataset_info = pd.read_csv(os.path.join(self.dataroot, config.dataset_csv+'.csv'))
         self.parse_data_info()
 
         # If this is the first time, preprocess raw dataset, this would take ~1min.
@@ -43,21 +48,85 @@ class EgoEvalDataset(data.Dataset):
         self.poses_label = torch.load(os.path.join(self.dataroot, folder, split, "poses_label.pth"))
         self.joints_input = torch.load(os.path.join(self.dataroot, folder, split, "joints_input.pth"))
         self.joints_label = torch.load(os.path.join(self.dataroot, folder, split, "joints_label.pth"))
+        self.occupancy_map = torch.load(os.path.join(self.dataroot, "318_4096", split, "occ_map.pth"))
         self.scenes = torch.load(os.path.join(self.dataroot, folder, split,
-                                              "scene_points_" + str(config.sample_points) + ".pth"))
+                                        "scene_points_" + str(config.sample_points) + ".pth"))
+        # self.scenes = torch.load(os.path.join(self.dataroot, "315_8192", split,
+        #                                 "scene_points_8192" + ".pth"))
+        
+        # self.dense_scenes = torch.load(os.path.join(self.dataroot, "315_32768", split,
+        #                                       "scene_points_" + str(config.sample_points) + ".pth"))
+
+        self.data_augmentation = True
+        if self.train and self.data_augmentation:
+            self.random_ori_list = [-180, -90, 0, 90]
+            self.transform = transforms.Compose([
+                transforms.Resize(224),
+                transforms.ToTensor(),
+                transforms.Normalize((0.485, 0.456, 0.406),
+                                    (0.229, 0.224, 0.225))
+            ])
 
     def __getitem__(self, index):
         scene = self.scenes_path_list[index]
         seq = self.sequences_path_list[index]
 
-        gazes = self.gazes[index]
-        poses_input = self.poses_input[index]
-        poses_label = self.poses_label[index]
-        joints_input = self.joints_input[index]
-        joints_label = self.joints_label[index]
-        scene_points = self.scenes[index]
+        # Clone cached tensors so online augmentation does not corrupt the dataset in-place.
+        gazes = self.gazes[index].clone()
+        poses_input = self.poses_input[index].clone()
+        poses_label = self.poses_label[index].clone()
+        joints_input = self.joints_input[index].clone()
+        joints_label = self.joints_label[index].clone()
+        scene_points = self.scenes[index].clone()
+        occupancy_map = self.occupancy_map[index].clone()
+        # dense_scene_points = self.dense_scenes[index]
+        
+        if self.train and self.data_augmentation:
+            transform_path = self.trans_path_list[index]
+            transform_info = json.load(open(os.path.join(self.dataroot, scene, seq, transform_path), 'r'))
+            scale = transform_info['scale']
+            trans_pose2scene = np.array(transform_info['transformation'])
+            trans_pose2scene[:3, 3] /= scale
 
-        return gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene
+            random_ori = np.random.choice(self.random_ori_list)
+            random_rotation = Rotation.from_euler('xyz', [0, random_ori, 0], degrees=True).as_matrix()
+            
+            scene_points = scene_points.numpy()
+            scene_points = (random_rotation @ scene_points.T).T
+            scene_points += np.random.normal(loc=0, scale=0.01, size=scene_points.shape)
+            scene_points = torch.from_numpy(scene_points).float()
+            
+            gazes_np = gazes.numpy().reshape(-1, 3)
+            gazes = torch.from_numpy((random_rotation @ gazes_np.T).T).float().unsqueeze(1)
+
+            for i in range(self.input_seq_len):
+                ori_s = Rotation.from_rotvec(poses_input[i][:3].numpy()).as_matrix()
+                trans_s = poses_input[i][3:6].numpy()
+
+                ori_s = Rotation.from_matrix(random_rotation @ ori_s).as_rotvec()
+                trans_s = random_rotation @ trans_s
+                
+                poses_input[i][:3] = torch.from_numpy(ori_s).float()
+                poses_input[i][3:6] = torch.from_numpy(trans_s).float()
+
+                joints_input_np = joints_input[i].numpy()  # [J, 3]
+                joints_input[i] = torch.from_numpy((random_rotation @ joints_input_np.T).T).float()
+            
+            for f in range(self.output_seq_len):
+                ori_s = Rotation.from_rotvec(poses_label[f][:3].numpy()).as_matrix()
+                trans_s = poses_label[f][3:6].numpy()
+                
+                ori_s = Rotation.from_matrix(random_rotation @ ori_s).as_rotvec()
+                trans_s = random_rotation @ trans_s
+                                
+                # 更新poses_label
+                poses_label[f][:3] = torch.from_numpy(ori_s).float()
+                poses_label[f][3:6] = torch.from_numpy(trans_s).float()
+
+                joints_label_np = joints_label[f].numpy()  # [J, 3]
+                joints_label[f] = torch.from_numpy((random_rotation @ joints_label_np.T).T).float()
+
+        return gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene, occupancy_map
 
     def __len__(self):
         return len(self.poses_path_list)
@@ -249,3 +318,64 @@ class EgoEvalDataset(data.Dataset):
         torch.save(joints_input, os.path.join(data_dir, "joints_input.pth"))
         torch.save(joints_label, os.path.join(data_dir, "joints_label.pth"))
         torch.save(scene_points_full, os.path.join(data_dir, "scene_points_" + str(self.config.sample_points) + ".pth"))
+
+    def generate_occupancy_map(self,scene):
+        # 假设scene的shape是(4096, 3)，其中4096是点数，3是(x, z, y)坐标
+        
+        # 获取坐标
+        x_vals = scene[:, 0].contiguous()  # 获取x坐标 (4096)
+        y_vals = scene[:, 2].contiguous()  # 获取y坐标 (4096)
+        z_vals = scene[:, 1]  # 获取z坐标 (4096)
+        
+        # 计算min, max值
+        x_min = torch.min(x_vals)  # scalar
+        x_max = torch.max(x_vals)  # scalar
+        y_min = torch.min(y_vals)  # scalar
+        y_max = torch.max(y_vals)  # scalar
+        
+        # 计算threshold：max(z_vals) / 2.5
+        threshold = torch.max(z_vals) / 2.5  # scalar
+        
+        # 使用linspace来分割x和y坐标轴
+        x_intervals = torch.linspace(x_min, x_max, steps=128)  # (129,)
+        y_intervals = torch.linspace(y_min, y_max, steps=128)  # (129,)
+        
+        # 初始化占用图
+        occupancy_map = torch.zeros((128, 128), device=scene.device)
+        
+        # 使用torch.searchsorted批量获取每个点所属的x、y区间索引
+        x_indices = torch.searchsorted(x_intervals, x_vals, right=True) - 1  # (4096)
+        y_indices = torch.searchsorted(y_intervals, y_vals, right=True) - 1  # (4096)
+
+        # 创建一个布尔掩码，表示z值是否大于阈值
+        z_mask = z_vals > threshold  # (4096)
+        
+        # 只保留z值大于阈值的点，并在占用图上标记
+        valid_x = x_indices[z_mask]  # 筛选满足条件的x索引 (valid_points,)
+        valid_y = y_indices[z_mask]  # 筛选满足条件的y索引 (valid_points,)
+        
+        # 将满足条件的点标记为占用
+        occupancy_map[valid_x, valid_y] = 1
+        
+        return occupancy_map
+
+
+
+if __name__ == '__main__':
+    from config.config import MotionFromGazeConfig
+    from torch.utils.data import DataLoader
+    config = MotionFromGazeConfig().parse_args()
+    test_loader = DataLoader(
+        EgoEvalDataset(config, train=False),
+        batch_size=1,
+        shuffle=False,
+        num_workers=4,
+    )
+
+    occ_map=[]
+    for i in test_loader:
+        gazes, poses_input, poses_label, joints_input, joints_label, scene_points, sentence, scene, occ = i
+
+
+    # occ_map = torch.stack(occ_map, dim=0)
+    # torch.save(occ_map, "/data/wuyang/human/GIMO/318/test/occ_map.pth")

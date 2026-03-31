@@ -6,9 +6,9 @@ from torch.utils.data import DataLoader
 from dataset import gimo_dataset
 from human_body_prior.tools.model_loader import load_vposer
 from config.config import MotionFromGazeConfig
-from model.sif3d import SIF3D
+from model.sif3d_mod import SIF3D
 from utils.logger import MetricTracker
-
+import csv
 
 class SMPLX_evalutor():
     def __init__(self, config):
@@ -45,9 +45,8 @@ class SMPLX_evalutor():
         with torch.no_grad():
             model.eval()
             test_metrics = MetricTracker('loss_trans', 'loss_des_trans', 'mpjpe', 'des_mpjpe')
-
             for i, data in enumerate(self.test_loader):
-                gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene = data
+                gazes, poses_input, poses_label, joints_input, joints_label, scene_points, seq, scene, occ = data
 
                 gazes = gazes.to(self.device)
                 poses_input = poses_input.to(self.device)
@@ -55,9 +54,13 @@ class SMPLX_evalutor():
                 scene_points = scene_points.to(self.device).contiguous()
                 joints_input = joints_input.to(self.device)
                 joints_label = joints_label.to(self.device)
+                occ = occ.to(self.device)
 
-                poses_predict, joints_predict = model(poses_input, joints_input[:, :, :23], scene_points, gazes)
-
+                poses_predict, joints_predict = model(poses_input, joints_input[:, :, :23], scene_points, gazes, occ)
+                from thop import profile
+                total_flops, total_params = profile(model, inputs=(poses_input, joints_input[:, :, :23], scene_points, gazes))
+                print(f'FLOPs: {total_flops / 1e9:.2f}G, Params: {total_params / 1e6:.2f}M')
+                
                 loss_trans_gcn, loss_des_trans_gcn, mpjpe_gcn, des_mpjpe_gcn = \
                     self.calc_loss_gcn(joints_predict, joints_label[:, :, :23], joints_input[:, :, :23])
 
@@ -65,9 +68,22 @@ class SMPLX_evalutor():
                 test_metrics.update("loss_des_trans", loss_des_trans_gcn, gazes.shape[0])
                 test_metrics.update("mpjpe", mpjpe_gcn[:, 6:].mean(), gazes.shape[0])
                 test_metrics.update("des_mpjpe", des_mpjpe_gcn, gazes.shape[0])
+                
+                with open('./raw_pred_seq.csv', 'a', newline='', encoding='utf-8') as f:
+                    writer = csv.writer(f)
+                    writer.writerow([
+                        seq[0],
+                        scene[0],
+                        loss_trans_gcn[:, 6:].cpu().numpy().mean(),
+                        loss_des_trans_gcn.cpu().numpy(),
+                        mpjpe_gcn[:, 6:].cpu().numpy().mean(),
+                        des_mpjpe_gcn.cpu().numpy()
+                    ])
 
             print(test_metrics.result())
             test_metrics.reset()
+
+
 
     def calculate_loss(self, poses_predict, poses_label, poses_input, joints_input, joints_label, test=False):
         poses_label = torch.cat([poses_input, poses_label], dim=1)

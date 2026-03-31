@@ -6,7 +6,7 @@ import functools
 import pandas as pd
 from numpy import nan
 from termcolor import colored
-
+import warnings
 
 @functools.lru_cache()
 def create_logger(output_dir, dist_rank=0, name=''):
@@ -16,22 +16,22 @@ def create_logger(output_dir, dist_rank=0, name=''):
     logger.propagate = False
 
     # create formatter
-    fmt = '[%(asctime)s %(name)s] (%(filename)s %(lineno)d): %(levelname)s %(message)s'
-    color_fmt = colored('[%(asctime)s %(name)s]', 'green') + \
-                colored('(%(filename)s %(lineno)d)', 'yellow') + ': %(levelname)s %(message)s'
+    fmt = '[%(asctime)s] (%(filename)s): %(levelname)s %(message)s'
+    color_fmt = colored('[%(asctime)s]', 'green') + \
+                colored('(%(filename)s)', 'yellow') + ': %(levelname)s %(message)s'
 
     # create console handlers for master process
     if dist_rank == 0:
         console_handler = logging.StreamHandler(sys.stdout)
         console_handler.setLevel(logging.DEBUG)
         console_handler.setFormatter(
-            logging.Formatter(fmt=color_fmt, datefmt='%Y-%m-%d %H:%M:%S'))
+            logging.Formatter(fmt=color_fmt, datefmt='%m-%d %H:%M:%S'))
         logger.addHandler(console_handler)
 
     # create file handlers
     file_handler = logging.FileHandler(os.path.join(output_dir, f'log_rank{dist_rank}.txt'), mode='a')
     file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(logging.Formatter(fmt=fmt, datefmt='%Y-%m-%d %H:%M:%S'))
+    file_handler.setFormatter(logging.Formatter(fmt=fmt, datefmt='%m-%d %H:%M:%S'))
     logger.addHandler(file_handler)
 
     return logger
@@ -54,10 +54,12 @@ class MetricTracker:
     def update(self, key, value, n=1):
         if isinstance(value, torch.Tensor):
             value = value.detach().cpu().item()
-        self._data.total[key] += value * n
-        self._data.counts[key] += n
-        self._data.cur_total[key] += value * n
-        self._data.cur_counts[key] += n
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=FutureWarning)
+            self._data.total[key] += value * n
+            self._data.counts[key] += n
+            self._data.cur_total[key] += value * n
+            self._data.cur_counts[key] += n
 
     def avg(self, key):
         if self._data.counts[key] == 0:
@@ -75,7 +77,7 @@ class MetricTracker:
     def log(self, logger, epoch, train=True):
         message = "Train " if train else "Test "
         if epoch is not None:
-            message += 'epoch: %3d ' % (epoch,)
+            message += 'epoch: %3d' % (epoch,)
         for k, v in self.result().items():
             message += ' %s: %.4f ' % (k, v)
         logger.info(message)

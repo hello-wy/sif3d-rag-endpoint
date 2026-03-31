@@ -1,0 +1,11 @@
+__pycache__/
+*.png
+*.jpg
+*.txt
+
+*.csv
+.vscode
+.DS_Store
+*.obj
+
+vposer_v1_0/
