@@ -16,9 +16,9 @@ from torchvision import transforms
 class EgoEvalDataset(data.Dataset):
     def __init__(self, config, train=False):
         # folder = "SLICES_888s"
-        
+        config.sample_points = 32768
         folder = config.folder
-        config.sample_points = int(folder.split('_')[-1])
+        # config.sample_points = int(folder.split('_')[-1])
         
         split = "train" if train else "test"
         self.config = config
@@ -49,13 +49,13 @@ class EgoEvalDataset(data.Dataset):
         self.joints_input = torch.load(os.path.join(self.dataroot, folder, split, "joints_input.pth"))
         self.joints_label = torch.load(os.path.join(self.dataroot, folder, split, "joints_label.pth"))
         self.occupancy_map = torch.load(os.path.join(self.dataroot, "318_4096", split, "occ_map.pth"))
-        self.scenes = torch.load(os.path.join(self.dataroot, folder, split,
-                                        "scene_points_" + str(config.sample_points) + ".pth"))
+        # self.scenes = torch.load(os.path.join(self.dataroot, folder, split,
+        #                                 "scene_points_" + str(config.sample_points) + ".pth"))
         # self.scenes = torch.load(os.path.join(self.dataroot, "315_8192", split,
         #                                 "scene_points_8192" + ".pth"))
         
-        # self.dense_scenes = torch.load(os.path.join(self.dataroot, "315_32768", split,
-        #                                       "scene_points_" + str(config.sample_points) + ".pth"))
+        self.scenes = torch.load(os.path.join(self.dataroot, "315_32768", split,
+                                              "scene_points_" + str(config.sample_points) + ".pth"))
 
         self.data_augmentation = True
         if self.train and self.data_augmentation:

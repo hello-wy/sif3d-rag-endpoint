@@ -9,3 +9,5 @@ __pycache__/
 *.obj
 
 vposer_v1_0/
+outputs/
+data/

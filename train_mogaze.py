@@ -11,7 +11,7 @@ from torch.optim.lr_scheduler import ExponentialLR
 from dataset import gimo_dataset
 from human_body_prior.tools.model_loader import load_vposer
 from config.config import MotionFromGazeConfig
-from model.sif3d_mod import SIF3D
+from model.sif3d_mod import SIF3D, load_compatible_state_dict
 from utils.logger import create_logger, MetricTracker
 
 
@@ -33,9 +33,9 @@ class SMPLX_evalutor():
         self.model = SIF3D(config, self.vposer, self.body_model).to(self.device)
 
         if self.config.load_model_dir is not None:
-            state_dict = torch.load(self.config.load_model_dir)
+            state_dict = torch.load(self.config.load_model_dir, map_location=self.device)
             state_dict = {k: v for k, v in state_dict.items() if ("smplx_model" not in k and "vposer" not in k)}
-            self.model.load_state_dict(state_dict, strict=False)
+            load_compatible_state_dict(self.model, state_dict, "model checkpoint")
             print('load done!')
 
         self.optim = torch.optim.AdamW(self.model.parameters(), lr=config.lr, weight_decay=config.weight_decay)

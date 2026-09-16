@@ -4,24 +4,6 @@
 
 # traj evaluation script for robot motion prediction
 # 128 train
-stage1_train=(
-  "train_traj_robot.py"                              
-  --batch_size 8          
-  --sample_points 4096 
-  --modelName TrajPredictor  
-  --dropout 0.4 
-  --epoch 100
-  --save_path /data/wuyang/output/traj_ckpts/ 
-  --occ   
-  --motion_n_heads 4 
-  --motion_hidden_dim 128 
-  --motion_n_layers 1 
-  --motion_latent_dim 128 
-  --scene_feats_dim 128 
-  --gaze_hidden_dim 128 
-  --gaze_n_layers 1         
-)
-
 # stage1_train=(
 #   "train_traj_robot.py"                              
 #   --batch_size 8          
@@ -29,9 +11,27 @@ stage1_train=(
 #   --modelName TrajPredictor  
 #   --dropout 0.4 
 #   --epoch 100
-#   --save_path /data/wuyang/output/traj_ckpts/    
-#   --occ                         
+#   --save_path /data/wuyang/output/traj_ckpts/ 
+#   --occ   
+#   --motion_n_heads 4 
+#   --motion_hidden_dim 128 
+#   --motion_n_layers 1 
+#   --motion_latent_dim 128 
+#   --scene_feats_dim 128 
+#   --gaze_hidden_dim 128 
+#   --gaze_n_layers 1         
 # )
+
+stage1_train=(
+  "train_traj_robot.py"                              
+  --batch_size 8          
+  --sample_points 4096 
+  --modelName TrajPredictor  
+  --dropout 0.4 
+  --epoch 100
+  --save_path /data/wuyang/output/temp_ckpts/    
+  --occ                         
+)
 
 # motion train
 stage2_train=(

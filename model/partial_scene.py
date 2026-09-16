@@ -34,7 +34,7 @@ class HumanGazeSceneUpSample(nn.Module):
         """
         num_points = num_points or self.nh
         TRAJ_PAD = 2.0
-        REGION_SIZE = 2.0
+        REGION_SIZE = 10
 
         B, N, _ = scene_data.shape
         pelvis_xz = pelvis_seq[:, :, [0, 2]]

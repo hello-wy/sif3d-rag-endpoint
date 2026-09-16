@@ -7,11 +7,24 @@
 ckpt="${1:-${ckpt:-best}}"
 
 # 定义两个阶段的评估脚本命令
+# stage1_eval=(
+#   "eval_traj_robot.py"                              
+#   --batch_size 1                                  
+#   --sample_points 4096                            
+#   --load_model_dir "/data/wuyang/output/traj_ckpts/${ckpt}.pth" 
+#   --modelName TrajPredictor
+#   --motion_hidden_dim 128
+#   --motion_latent_dim 128
+#   --scene_feats_dim 128
+#   --gaze_hidden_dim 128
+#   --occ                                
+# )
+
 stage1_eval=(
   "eval_traj_robot.py"                              
   --batch_size 1                                  
   --sample_points 4096                            
-  --load_model_dir "/data/wuyang/output/traj_ckpts/${ckpt}.pth" 
+  --load_model_dir "/data/wuyang/output/temp_ckpts/${ckpt}.pth" 
   --modelName TrajPredictor
   --occ                                
 )
