@@ -57,9 +57,9 @@ class SMPLX_evalutor():
                 occ = occ.to(self.device)
 
                 poses_predict, joints_predict = model(poses_input, joints_input[:, :, :23], scene_points, gazes, occ)
-                from thop import profile
-                total_flops, total_params = profile(model, inputs=(poses_input, joints_input[:, :, :23], scene_points, gazes))
-                print(f'FLOPs: {total_flops / 1e9:.2f}G, Params: {total_params / 1e6:.2f}M')
+                # from thop import profile
+                # total_flops, total_params = profile(model, inputs=(poses_input, joints_input[:, :, :23], scene_points, gazes))
+                # print(f'FLOPs: {total_flops / 1e9:.2f}G, Params: {total_params / 1e6:.2f}M')
                 
                 loss_trans_gcn, loss_des_trans_gcn, mpjpe_gcn, des_mpjpe_gcn = \
                     self.calc_loss_gcn(joints_predict, joints_label[:, :, :23], joints_input[:, :, :23])
