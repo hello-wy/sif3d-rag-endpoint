@@ -11,3 +11,4 @@ __pycache__/
 vposer_v1_0/
 outputs/
 data/
+weights/
