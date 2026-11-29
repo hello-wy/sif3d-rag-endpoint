@@ -1,0 +1,299 @@
+{
+  "source_ensemble": {
+    "members": [
+      {
+        "path": "/data/wuyang/output/gaze_scene_endpoint_20261127/run314_oof100_rank_balanced",
+        "bank_sha256": "3d72a331f9a56cb59b425316ed44aa70012f03abe3fcc262362a228f85cb03a1",
+        "fusion_sha256": "8bcee42bf6f92e73f4a87e9b015281511378a70a0e768ea7293109a37325ec63"
+      },
+      {
+        "path": "/data/wuyang/output/gaze_scene_endpoint_20261127/run307_uniform_top3_rank_balanced",
+        "bank_sha256": "be7b0574208d9c49e1f502cde6d58cc39b9db54479714af352fc4a80343916bd",
+        "fusion_sha256": "2077f1cc39e946c73435f58c301314b9fb321a0d950f4682bd3110528cc4eaa9"
+      },
+      {
+        "path": "/data/wuyang/output/gaze_scene_endpoint_20261127/run306_joint_pooled_rank_balanced",
+        "bank_sha256": "5344b3319622c22e2493e2070e5d111badb588d532d4d82a706518e870d2805e",
+        "fusion_sha256": "f0051513414d9853bf36494b1ac2f02ae00c29b91630a23f49a81c23062dc495"
+      }
+    ],
+    "pooling": "fixed uniform residual mean; one original backbone call per window",
+    "parameter_fitting": false,
+    "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b",
+    "terminal_scale": 1.0670558974713087
+  },
+  "export": "Inference-only tensors; keys, values, encoder tensors and active fusion coefficients copied exactly.",
+  "members": [
+    {
+      "name": "run314_oof100_rank_balanced",
+      "bank_manifest": {
+        "dataset": "GIMO",
+        "split": "train",
+        "encoder_kind": "semantic_utility",
+        "key": "observed gaze + scene only",
+        "value": "one terminal motion and pelvis-relative pose",
+        "pose_space": "world",
+        "scene_points": 4096,
+        "embedding_dim": 256,
+        "metadata_selection": false,
+        "semantic_scene_points": 32768,
+        "feature_cache": "/data/wuyang/output/gaze_scene_endpoint_20261127/semantic_features",
+        "training_cross_recording": true,
+        "frozen_ending_head": true,
+        "frozen_head_dropout_disabled": true,
+        "frozen_key_projection": false,
+        "training_pose_anchor_weight": 0.0,
+        "training_pooled_ending_weight": 10.0,
+        "initial_bank_sha256": "c3f59df243bbaf52c2bd6c60453ced87aaebcfa3de8fdde08cab7c094e45b49d",
+        "validation_aggregation": "uniform",
+        "validation_top_k": 3,
+        "asymmetric_projections": true,
+        "training_objective": "train-only frozen-predictor terminal utility",
+        "training_data": "/data/wuyang/output/sif3d_endpoint_pose_20261028/wide_gaze_fixed_data",
+        "selected_retriever_epoch": 48,
+        "validation_endpoint_mm": 155.54110717773438,
+        "baseline_checkpoint": "/data/wuyang/output/motion_ckpts_1/61.pth",
+        "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b"
+      },
+      "calibration": {
+        "fusion_type": "ending_rank_trust",
+        "top_k": 3,
+        "part_trust": false,
+        "joint_trust": false,
+        "axis_trust": false,
+        "constant_trust": true,
+        "endpoint_weight": 1.0,
+        "selection_policy": "fixed equal mean of in-head and held-out-head training estimates; validation report only",
+        "optimizer": {
+          "parameter_fitting": false,
+          "terminal_mix": [
+            0.16431739651797045,
+            0.1521738817313245,
+            0.15193359705093235
+          ]
+        },
+        "training_cross_recording": true,
+        "inference_uses_ground_truth": false,
+        "validation": null,
+        "oof_context_sha256": "dc598bd31d1a0270c732d56d3a48d74425061814ee2b231524220ae306b9b260",
+        "oof_grouping": "recording",
+        "oof_reference_bank_sha256": null,
+        "training_data": "/data/wuyang/output/sif3d_endpoint_pose_20261028/wide_gaze_fixed_data",
+        "bank_sha256": "3d72a331f9a56cb59b425316ed44aa70012f03abe3fcc262362a228f85cb03a1",
+        "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b",
+        "epoch": null,
+        "calibration_source_estimates": [
+          [
+            0.21613917562412652,
+            0.22043678805446876,
+            0.23047781691472202
+          ],
+          [
+            0.1124956174118144,
+            0.08391097540818024,
+            0.0733893771871427
+          ]
+        ],
+        "development_benchmark_not_untouched_holdout": true,
+        "strict_targets": {
+          "mean_mpjpe_mm": 138,
+          "endpoint_mpjpe_mm": 171.5
+        },
+        "calibration_sources": [
+          "/data/wuyang/output/gaze_scene_endpoint_20261127/run233_rank_inhead_calibration",
+          "/data/wuyang/output/gaze_scene_endpoint_20261127/run313_oof100_rank_calibration"
+        ],
+        "calibration_source_fusion_sha256": [
+          "da74d4f6bb61e874ca5ffcb491957fa84871a8f4181d49c1ed7e55d443013939",
+          "b40eb2af17a7c117e07f51ef1779da6621a8d0f18e390b029c21ca892b932c11"
+        ]
+      }
+    },
+    {
+      "name": "run307_uniform_top3_rank_balanced",
+      "bank_manifest": {
+        "dataset": "GIMO",
+        "split": "train",
+        "encoder_kind": "semantic_utility",
+        "key": "observed gaze + scene only",
+        "value": "one terminal motion and pelvis-relative pose",
+        "pose_space": "world",
+        "scene_points": 4096,
+        "embedding_dim": 256,
+        "metadata_selection": false,
+        "semantic_scene_points": 32768,
+        "semantic_gaze_source": "slots",
+        "feature_cache": "/data/wuyang/output/gaze_scene_endpoint_20261127/semantic_features",
+        "training_cross_recording": true,
+        "frozen_ending_head": true,
+        "frozen_head_dropout_disabled": true,
+        "frozen_key_projection": false,
+        "training_pose_anchor_weight": 0.0,
+        "training_pooled_ending_weight": 10.0,
+        "training_pooled_top_k": 0,
+        "training_uniform_straight_through_top_k": 3,
+        "training_identity_weight": 0.05,
+        "training_value_recording_balance": false,
+        "training_oof_context_sha256": null,
+        "initial_bank_sha256": "c3f59df243bbaf52c2bd6c60453ced87aaebcfa3de8fdde08cab7c094e45b49d",
+        "validation_aggregation": "uniform",
+        "validation_top_k": 3,
+        "asymmetric_projections": true,
+        "training_objective": "train-only frozen-predictor terminal utility",
+        "training_data": "/data/wuyang/output/sif3d_endpoint_pose_20261028/wide_gaze_fixed_data",
+        "selected_retriever_epoch": 66,
+        "validation_endpoint_mm": 155.59840393066406,
+        "baseline_checkpoint": "/data/wuyang/output/motion_ckpts_1/61.pth",
+        "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b"
+      },
+      "calibration": {
+        "fusion_type": "ending_rank_trust",
+        "top_k": 3,
+        "part_trust": false,
+        "joint_trust": false,
+        "axis_trust": false,
+        "constant_trust": true,
+        "endpoint_weight": 1.0,
+        "selection_policy": "fixed equal mean of in-head and held-out-head training estimates; validation report only",
+        "optimizer": {
+          "parameter_fitting": false,
+          "terminal_mix": [
+            0.14604839096657685,
+            0.14202601681457994,
+            0.17704420227113027
+          ]
+        },
+        "training_cross_recording": true,
+        "training_purged_temporal": false,
+        "inference_uses_ground_truth": false,
+        "validation": null,
+        "oof_context_sha256": "c52432c16047258f57765cc0dc6b05952caac3f261a726b3cbbfea084289f8da",
+        "oof_grouping": "recording",
+        "oof_reference_bank_sha256": null,
+        "training_data": "/data/wuyang/output/sif3d_endpoint_pose_20261028/wide_gaze_fixed_data",
+        "bank_sha256": "be7b0574208d9c49e1f502cde6d58cc39b9db54479714af352fc4a80343916bd",
+        "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b",
+        "epoch": null,
+        "calibration_source_estimates": [
+          [
+            0.21197957868151027,
+            0.20182721711455545,
+            0.25191937415963
+          ],
+          [
+            0.08011720325164341,
+            0.08222481651460443,
+            0.10216903038263052
+          ]
+        ],
+        "development_benchmark_not_untouched_holdout": true,
+        "strict_targets": {
+          "mean_mpjpe_mm": 138,
+          "endpoint_mpjpe_mm": 171.5
+        },
+        "calibration_sources": [
+          "/data/wuyang/output/gaze_scene_endpoint_20261127/run307_uniform_top3_rank_inhead",
+          "/data/wuyang/output/gaze_scene_endpoint_20261127/run307_uniform_top3_rank_oof"
+        ],
+        "calibration_source_fusion_sha256": [
+          "2f5e024de8715d780a4747e22562d6f7058be11e9126a7dc8bbfef962c44eda9",
+          "f67ba00b254a221bc17bd143bda239210802b4f6bf4699db4664983ffa738e31"
+        ]
+      }
+    },
+    {
+      "name": "run306_joint_pooled_rank_balanced",
+      "bank_manifest": {
+        "dataset": "GIMO",
+        "split": "train",
+        "encoder_kind": "semantic_utility",
+        "key": "observed gaze + scene only",
+        "value": "one terminal motion and pelvis-relative pose",
+        "pose_space": "world",
+        "scene_points": 4096,
+        "embedding_dim": 256,
+        "metadata_selection": false,
+        "semantic_scene_points": 32768,
+        "semantic_gaze_source": "slots",
+        "feature_cache": "/data/wuyang/output/gaze_scene_endpoint_20261127/semantic_features",
+        "training_cross_recording": true,
+        "frozen_ending_head": false,
+        "frozen_head_dropout_disabled": false,
+        "deterministic_trainable_head": true,
+        "frozen_key_projection": false,
+        "training_pose_anchor_weight": 1.0,
+        "training_pooled_ending_weight": 10.0,
+        "training_pooled_top_k": 0,
+        "training_uniform_straight_through_top_k": 0,
+        "training_identity_weight": 0.05,
+        "training_value_recording_balance": false,
+        "training_oof_context_sha256": null,
+        "initial_bank_sha256": "c3f59df243bbaf52c2bd6c60453ced87aaebcfa3de8fdde08cab7c094e45b49d",
+        "validation_aggregation": "uniform",
+        "validation_top_k": 3,
+        "asymmetric_projections": true,
+        "training_objective": "train-only frozen-predictor terminal utility",
+        "training_data": "/data/wuyang/output/sif3d_endpoint_pose_20261028/wide_gaze_fixed_data",
+        "selected_retriever_epoch": 0,
+        "validation_endpoint_mm": 155.7540740966797,
+        "baseline_checkpoint": "/data/wuyang/output/motion_ckpts_1/61.pth",
+        "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b"
+      },
+      "calibration": {
+        "fusion_type": "ending_rank_trust",
+        "top_k": 3,
+        "part_trust": false,
+        "joint_trust": false,
+        "axis_trust": false,
+        "constant_trust": true,
+        "endpoint_weight": 1.0,
+        "selection_policy": "fixed equal mean of in-head and held-out-head training estimates; validation report only",
+        "optimizer": {
+          "parameter_fitting": false,
+          "terminal_mix": [
+            0.14090474684792942,
+            0.16010216553135567,
+            0.18389683483194824
+          ]
+        },
+        "training_cross_recording": true,
+        "training_purged_temporal": false,
+        "inference_uses_ground_truth": false,
+        "validation": null,
+        "oof_context_sha256": "c52432c16047258f57765cc0dc6b05952caac3f261a726b3cbbfea084289f8da",
+        "oof_grouping": "recording",
+        "oof_reference_bank_sha256": null,
+        "training_data": "/data/wuyang/output/sif3d_endpoint_pose_20261028/wide_gaze_fixed_data",
+        "bank_sha256": "5344b3319622c22e2493e2070e5d111badb588d532d4d82a706518e870d2805e",
+        "baseline_sha256": "1629d3b2eed408ef30db8dd5dcb7764e095bed0a3e44871ae2fe26a82112a36b",
+        "epoch": null,
+        "calibration_source_estimates": [
+          [
+            0.1979880809524725,
+            0.22602056492234443,
+            0.27363870691104625
+          ],
+          [
+            0.08382141274338636,
+            0.09418376614036691,
+            0.09415496275285021
+          ]
+        ],
+        "development_benchmark_not_untouched_holdout": true,
+        "strict_targets": {
+          "mean_mpjpe_mm": 138,
+          "endpoint_mpjpe_mm": 171.5
+        },
+        "calibration_sources": [
+          "/data/wuyang/output/gaze_scene_endpoint_20261127/run306_joint_pooled_rank_inhead",
+          "/data/wuyang/output/gaze_scene_endpoint_20261127/run306_joint_pooled_rank_oof"
+        ],
+        "calibration_source_fusion_sha256": [
+          "a6307851704f150b34398300dfd63c215baf2796a848963d5e1329a18f685acf",
+          "05c955c329780ffc8a9bb3ea1c2976a51928f9da5d47805824ec7b5c99449a64"
+        ]
+      }
+    }
+  ],
+  "export_sha256": "8353571b5eb5579ba9fafa741923343cf7e8b41f8e498fccdb785f96e4b7cab1"
+}

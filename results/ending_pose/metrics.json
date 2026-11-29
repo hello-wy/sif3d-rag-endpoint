@@ -1,0 +1,30 @@
+{
+  "samples": 37,
+  "baseline": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 144.3106231689453,
+    "endpoint_mpjpe_mm": 187.87173461914062
+  },
+  "improved": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 137.3784637451172,
+    "endpoint_mpjpe_mm": 171.8202667236328
+  },
+  "frozen_backbone_tensors": 587,
+  "frozen_backbone_unchanged": true,
+  "pelvis_max_change_mm": 0.0,
+  "cosine_topk_verified": true,
+  "key_modalities": [
+    "gaze",
+    "scene"
+  ],
+  "metadata_selection": false,
+  "evaluated_split": "test",
+  "member_count": 3,
+  "backbone_calls_per_window": 1,
+  "parameter_fitting": false,
+  "terminal_scale": 1.0670558974713087,
+  "target_met": false
+}

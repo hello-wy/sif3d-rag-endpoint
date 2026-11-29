@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 144.3106231689453,
+    "endpoint_mpjpe_mm": 187.87173461914062
+  },
+  "run314_oof100_rank_balanced": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 137.5201416015625,
+    "endpoint_mpjpe_mm": 172.10488891601562
+  },
+  "run307_uniform_top3_rank_balanced": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 137.84815979003906,
+    "endpoint_mpjpe_mm": 172.31607055664062
+  },
+  "run306_joint_pooled_rank_balanced": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 137.30712890625,
+    "endpoint_mpjpe_mm": 172.94155883789062
+  },
+  "fixed_three_objectives_unscaled": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 137.3948974609375,
+    "endpoint_mpjpe_mm": 171.89239501953125
+  },
+  "run368_final": {
+    "translation_mm": 438.0129699707031,
+    "endpoint_translation_mm": 531.9091796875,
+    "mpjpe_mm": 137.3784637451172,
+    "endpoint_mpjpe_mm": 171.8202667236328
+  }
+}

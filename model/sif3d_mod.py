@@ -142,6 +142,14 @@ class SIF3D(nn.Module):
         print(self.config.traj_ckpts)
         self.traj_predictor.load_state_dict(state_dict, strict=False)
         
+    def load_prediction_checkpoint(self, weights):
+        weights = {k: v for k, v in weights.items() if not k.startswith('smplx_model.')}
+        incompatible = self.load_state_dict(weights, strict=False)
+        missing = [k for k in incompatible.missing_keys if not k.startswith('smplx_model.')]
+        if missing or incompatible.unexpected_keys:
+            raise ValueError(f'Incompatible backbone: missing={missing}, unexpected={incompatible.unexpected_keys}')
+        return incompatible
+
     def _extract_scene_features(self, scene_points):
         scene_feats, _ = self.pointnet(scene_points.repeat(1, 1, 2))
         return scene_feats.transpose(1, 2).contiguous()
@@ -198,7 +206,7 @@ class SIF3D(nn.Module):
 
         return final_trans, final_orient
 
-    def forward(self, motions, joints, scene_xyz, gazes,occ):
+    def forward(self, motions, joints, scene_xyz, gazes,occ, return_aux=False):
         """
         :param motions: (bs, seq_len, motion_dim)       [ori, trans, latent] dim:38
         :param scene_xyz: (bs, n, 3)
@@ -219,6 +227,7 @@ class SIF3D(nn.Module):
         # scene_feats = self._extract_scene_features(scene_xyz) 
         
         latent_full = motions_cat.clone()
+        future_hidden = []
         for step in range(self.output_seq_len // self.out_unit):
             scene_feats = scene_feats_batch[:, step]
             
@@ -228,6 +237,8 @@ class SIF3D(nn.Module):
             #scene_xyz_normalized = human_centered_scene(human_points[:, step],ori[:, start:end],trans[:,start:end])          # bs * len * N * 3
             spatial_prior = self._compute_spatial_prior(human_points[:, step])
             out_sca = self._apply_sca_blocks(motions, scene_feats, spatial_prior)
+            if return_aux:
+                future_hidden.append(out_sca[:, -self.out_unit:])
             pose = self.pose_fc(out_sca)
             
             latent_pred = torch.cat([ori[:, start:end], trans[:, start:end], pose], dim=-1) 
@@ -245,6 +256,11 @@ class SIF3D(nn.Module):
             pred_joints = self.pose_traj_fusion(trans.unsqueeze(2), pred_joints)
             
         pred_joints = self.motion_decoder(pred_joints)
+        if return_aux:
+            return latent_full, pred_joints, {
+                "future_hidden": torch.cat(future_hidden, dim=1),
+                "pre_refiner_joints": pred_joints,
+            }
         return latent_full, pred_joints
         
     def pose_traj_fusion(self, traj, joints):
